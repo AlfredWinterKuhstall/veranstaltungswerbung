@@ -1,0 +1,118 @@
+# Holt täglich die Veranstaltungen von der Vereinswebseite (docs/events*.json/html/txt) und aktualisiert danach
+# die Exchange-Auffangregel. Schlägt das Abrufen fehl (Exit 1), bleiben events.json und die Regel unverändert.
+name: Veranstaltungen aktualisieren
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # täglich 03:17 UTC (04:17 bzw. 05:17 Uhr deutscher Zeit)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "exchange/Update-EventRule.ps1"
+      - ".github/workflows/update-events.yml"
+
+concurrency:
+  group: update-events
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    name: Termine abrufen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # Exit 1 (keine Daten / Webseite nicht erreichbar) lässt den Job scheitern: nichts wird committet und der
+      # Exchange-Job läuft nicht – die Regel behält den letzten Stand.
+      - name: Termine von der Webseite lesen
+        run: node scripts/fetch-events.mjs
+
+      - name: Änderungen committen und pushen
+        run: |
+          # Nur committen, wenn sich der Inhalt geändert hat (nicht nur der Zeitstempel "generated").
+          if git diff --quiet -- docs/events-block.html docs/events-block.txt && \
+             [ -z "$(git status --porcelain -- docs/events-block.html docs/events-block.txt)" ]; then
+            echo "Terminblock unverändert – kein Commit."
+            git checkout -- docs/events.json 2>/dev/null || true
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/events.json docs/events-block.html docs/events-block.txt
+          git commit -m "Termine aktualisiert ($(date -u +%Y-%m-%d))"
+          git pull --rebase
+          git push
+
+      - name: events.json für den Exchange-Job bereitstellen
+        uses: actions/upload-artifact@v4
+        with:
+          name: events
+          path: docs/events.json
+          retention-days: 3
+
+  exchange:
+    name: Exchange-Regel aktualisieren
+    needs: fetch
+    runs-on: ubuntu-latest
+    env:
+      EXO_APP_ID: ${{ secrets.EXO_APP_ID }}
+      EXO_ORGANIZATION: ${{ secrets.EXO_ORGANIZATION }}
+      EXO_CERT_PFX_BASE64: ${{ secrets.EXO_CERT_PFX_BASE64 }}
+      EXO_CERT_PASSWORD: ${{ secrets.EXO_CERT_PASSWORD }}
+      EXO_TEST_SENDER: ${{ vars.EXO_TEST_SENDER }}
+    steps:
+      - name: Secrets prüfen
+        id: check
+        shell: bash
+        run: |
+          missing=""
+          for v in EXO_APP_ID EXO_ORGANIZATION EXO_CERT_PFX_BASE64 EXO_CERT_PASSWORD; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice title=Exchange-Regel übersprungen::Secrets fehlen:$missing – die Regel wird nicht aktualisiert."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ok == 'true'
+
+      - name: Aktuelle events.json holen
+        if: steps.check.outputs.ok == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: events
+          path: docs
+
+      - name: ExchangeOnlineManagement installieren
+        if: steps.check.outputs.ok == 'true'
+        shell: pwsh
+        run: |
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
+          Install-Module ExchangeOnlineManagement -MinimumVersion 3.0.0 -Scope CurrentUser -Force -AllowClobber
+          Get-Module ExchangeOnlineManagement -ListAvailable | Select-Object Name, Version | Format-Table
+
+      - name: Regel aktualisieren
+        if: steps.check.outputs.ok == 'true'
+        shell: pwsh
+        run: |
+          ./exchange/Update-EventRule.ps1 `
+            -EventsPath ./docs/events.json `
+            -AppId $env:EXO_APP_ID `
+            -Organization $env:EXO_ORGANIZATION `
+            -CertificatePfxBase64 $env:EXO_CERT_PFX_BASE64 `
+            -CertificatePassword $env:EXO_CERT_PASSWORD `
+            -TestSender $env:EXO_TEST_SENDER

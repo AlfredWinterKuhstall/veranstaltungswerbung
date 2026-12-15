@@ -1,0 +1,25 @@
+# Abhängigkeiten
+node_modules/
+
+# Zertifikate und Schlüssel für die Exchange-Automatisierung – niemals einchecken
+exchange/zertifikat/
+*.pfx
+*.p12
+*.cer
+*.pfx.base64.txt
+*.passwort.txt
+# Ein bewusst gewolltes öffentliches Zertifikat bei Bedarf so freigeben:
+# !pfad/zum/gewollten.cer
+
+# Lokales
+.env
+*.log
+.DS_Store
+Thumbs.db
+
+# Upload-Pakete
+*.zip
+
+# Interne Anleitungen (nicht öffentlich)
+Anleitung-Teil-1.md
+Anleitung-Teil-2.md

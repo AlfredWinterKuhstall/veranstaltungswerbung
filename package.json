@@ -1,0 +1,23 @@
+{
+  "name": "veranstaltungswerbung",
+  "private": true,
+  "type": "module",
+  "description": "Hängt die nächsten Vereinsveranstaltungen automatisch an E-Mail-Signaturen (Outlook / Microsoft 365) an.",
+  "scripts": {
+    "fetch-events": "node scripts/fetch-events.mjs",
+    "build:addin": "node addin/build.mjs",
+    "preview:signature": "node scripts/preview-signature.mjs",
+    "test": "node --test test/*.test.mjs",
+    "configure": "node scripts/configure.mjs",
+    "validate:manifest": "npx --yes office-addin-manifest validate addin/manifest.xml"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@azure/msal-browser": "^5.31.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

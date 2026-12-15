@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  KuHstall-Signatur – Outlook-Add-in (nur XML-Manifest, für die Verteilung über
+  Microsoft 365 Admin Center → Einstellungen → Integrierte Apps).
+  Platzhalter GITHUB_USER und ADDIN_CLIENT_ID mit `node scripts/configure.mjs` ersetzen.
+  Bei jeder Änderung am Manifest <Version> erhöhen.
+-->
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+           xmlns:mailappor="http://schemas.microsoft.com/office/mailappversionoverrides/1.0"
+           xsi:type="MailApp">
+  <Id>b31d3d5a-6e70-4b19-a851-1e12724abda4</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>KuHstall e.V.</ProviderName>
+  <DefaultLocale>de-DE</DefaultLocale>
+  <DisplayName DefaultValue="KuHstall-Signatur"/>
+  <Description DefaultValue="Setzt automatisch die Vereinssignatur mit den nächsten Veranstaltungen des KuHstall e.V."/>
+  <IconUrl DefaultValue="https://alfredwinterkuhstall.github.io/veranstaltungswerbung/addin/assets/icon-64.png"/>
+  <HighResolutionIconUrl DefaultValue="https://alfredwinterkuhstall.github.io/veranstaltungswerbung/addin/assets/icon-128.png"/>
+  <SupportUrl DefaultValue="https://www.kuhstall-grosspoesna.de"/>
+  <AppDomains>
+    <AppDomain>https://alfredwinterkuhstall.github.io</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Mailbox"/>
+  </Hosts>
+  <Requirements>
+    <Sets>
+      <Set Name="Mailbox" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
+  <FormSettings>
+    <Form xsi:type="ItemRead">
+      <DesktopSettings>
+        <SourceLocation DefaultValue="https://alfredwinterkuhstall.github.io/veranstaltungswerbung/addin/info.html"/>
+        <RequestedHeight>250</RequestedHeight>
+      </DesktopSettings>
+    </Form>
+  </FormSettings>
+  <Permissions>ReadWriteItem</Permissions>
+  <Rule xsi:type="RuleCollection" Mode="Or">
+    <Rule xsi:type="ItemIs" ItemType="Message" FormType="Edit"/>
+  </Rule>
+  <DisableEntityHighlighting>false</DisableEntityHighlighting>
+
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <VersionOverrides xmlns="http://schemas.microsoft.com/office/mailappversionoverrides/1.1" xsi:type="VersionOverridesV1_1">
+      <!-- 1.5, damit Outlook mobil (meldet nur Mailbox 1.5) die Overrides lädt. Desktop/Web aktivieren
+           LaunchEvent ohnehin nur ab Mailbox 1.10; einzelne APIs prüft der Code zur Laufzeit. -->
+      <Requirements>
+        <bt:Sets DefaultMinVersion="1.5">
+          <bt:Set Name="Mailbox"/>
+        </bt:Sets>
+      </Requirements>
+      <Hosts>
+        <Host xsi:type="MailHost">
+          <Runtimes>
+            <!-- HTML-Runtime: Outlook im Web, neues Outlook für Windows, Outlook für Mac, Outlook mobil -->
+            <Runtime resid="WebViewRuntime.Url">
+              <!-- JS-only-Runtime: klassisches Outlook für Windows -->
+              <Override type="javascript" resid="JSRuntime.Url"/>
+            </Runtime>
+          </Runtimes>
+
+          <DesktopFormFactor>
+            <FunctionFile resid="WebViewRuntime.Url"/>
+            <ExtensionPoint xsi:type="LaunchEvent">
+              <LaunchEvents>
+                <LaunchEvent Type="OnNewMessageCompose" FunctionName="onNewMessageComposeHandler"/>
+              </LaunchEvents>
+              <SourceLocation resid="WebViewRuntime.Url"/>
+            </ExtensionPoint>
+          </DesktopFormFactor>
+
+          <MobileFormFactor>
+            <ExtensionPoint xsi:type="LaunchEvent">
+              <LaunchEvents>
+                <LaunchEvent Type="OnNewMessageCompose" FunctionName="onNewMessageComposeHandler"/>
+              </LaunchEvents>
+              <SourceLocation resid="WebViewRuntime.Url"/>
+            </ExtensionPoint>
+          </MobileFormFactor>
+        </Host>
+      </Hosts>
+
+      <Resources>
+        <bt:Images>
+          <bt:Image id="Icon.16x16" DefaultValue="https://alfredwinterkuhstall.github.io/veranstaltungswerbung/addin/assets/icon-16.png"/>
+          <bt:Image id="Icon.32x32" DefaultValue="https://alfredwinterkuhstall.github.io/veranstaltungswerbung/addin/assets/icon-32.png"/>
+          <bt:Image id="Icon.80x80" DefaultValue="https://alfredwinterkuhstall.github.io/veranstaltungswerbung/addin/assets/icon-80.png"/>
+        </bt:Images>
+        <bt:Urls>
+          <bt:Url id="WebViewRuntime.Url" DefaultValue="https://alfredwinterkuhstall.github.io/veranstaltungswerbung/addin/commands.html"/>
+          <bt:Url id="JSRuntime.Url" DefaultValue="https://alfredwinterkuhstall.github.io/veranstaltungswerbung/addin/launchevent-jsruntime.js"/>
+        </bt:Urls>
+      </Resources>
+
+      <!-- Für Nested App Authentication (Graph /me, delegiert User.Read). -->
+      <WebApplicationInfo>
+        <Id>720285e0-cd65-468d-95e5-662b12210274</Id>
+        <Resource>api://alfredwinterkuhstall.github.io/720285e0-cd65-468d-95e5-662b12210274</Resource>
+        <Scopes>
+          <Scope>openid</Scope>
+          <Scope>profile</Scope>
+          <Scope>User.Read</Scope>
+        </Scopes>
+      </WebApplicationInfo>
+    </VersionOverrides>
+  </VersionOverrides>
+</OfficeApp>
