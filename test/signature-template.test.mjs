@@ -38,7 +38,7 @@ test("leere Felder entfallen sauber", () => {
   assert.ok(!html.includes("Tel."));
   assert.ok(!html.includes("Mobil"));
   assert.ok(!html.includes("mailto:"));
-  assert.ok(!html.includes("color:#555"), "kein leeres Funktionsfeld");
+  assert.ok(!html.includes("font-weight:bold;\"></span>"), "kein leeres Funktionsfeld");
   assert.ok(!/<div[^>]*><\/div>/.test(html), "keine leeren Elemente");
   assert.ok(html.includes("KuHstall e.V."));
 });
@@ -63,4 +63,12 @@ test("kein Terminblock bei leerem oder fehlendem HTML", () => {
 test("Mobilnummer wird nicht doppelt gezeigt", () => {
   const html = buildSignatureHtml({ displayName: "Max", phone: "0171 1", mobilePhone: "0171 1" });
   assert.ok(!html.includes("Mobil"));
+});
+
+test("Aufbau wie Vereinssignatur: Gruß, Logo, Leitspruch, Vereinsangaben", () => {
+  const html = buildSignatureHtml({ displayName: "Petra", jobTitle: "Geschäftsführerin", phone: "034297 / 1401-12", mail: "p@example.org" });
+  for (const s of ["Mit freundlichen Grüßen<br>Petra", "addin/assets/kuhstall-logo.png", "KULTUR FÜR ALLE UND KULTUR VON ALLEN", "Hauptstraße 19", "04463 Großpösna", "Henry Hüttel", "AG Borna VR 620", "Geschäftsführerin", "Tel: <a", "Mail: <a"]) {
+    assert.ok(html.includes(s), `fehlt: ${s}`);
+  }
+  assert.ok(html.indexOf("kuhstall-logo") < html.indexOf("KULTUR") && html.indexOf("VR 620") < html.indexOf("Geschäftsführerin"));
 });

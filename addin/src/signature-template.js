@@ -1,29 +1,39 @@
-// Vereinssignatur – HTML-Vorlage.
+// Vereinssignatur – HTML-Vorlage (Aufbau nach der bisherigen Vereinssignatur, Stand 12/2026).
 // Reine Funktionen ohne DOM/Office-Abhängigkeit: läuft im Add-in (auch in der JS-only-Runtime
 // des klassischen Outlook), in Node (Vorschau, Tests).
 //
-// Zum Ändern des Aussehens: nur STYLE und TEXT unten anpassen.
+// Zum Ändern von Texten/Aussehen: nur TEXT und STYLE unten anpassen.
+// Personenbezogene Teile (Name, Funktion, Telefon, E-Mail) kommen aus Microsoft 365.
+
+import { BASE_URL } from "./config.js";
 
 export const TEXT = {
-  club: "KuHstall e.V.",
-  phoneLabel: "Tel.",
-  mobileLabel: "Mobil",
-  mailLabel: "E-Mail",
-  webLabel: "Web",
-  web: "https://www.kuhstall-grosspoesna.de",
-  webDisplay: "www.kuhstall-grosspoesna.de",
+  greeting: "Mit freundlichen Grüßen",
+  logoUrl: `${BASE_URL}addin/assets/kuhstall-logo.png`,
+  logoAlt: "Soziokulturelles Zentrum KuHstall e.V. – Kunst und Handwerk",
+  logoLink: "https://www.kuhstall-grosspoesna.de",
+  funding: "Gefördert durch den Kulturraum Leipziger Raum und durch das Kommunale Jobcenter",
+  slogan: "„KULTUR FÜR ALLE UND KULTUR VON ALLEN“",
+  address: ["Hauptstraße 19", "04463 Großpösna"],
+  legal: ["Vereinsvorsitzender: Henry Hüttel", "Vereinsregisternummer: AG Borna VR 620"],
+  phoneLabel: "Tel:",
+  mobileLabel: "Mobil:",
+  mailLabel: "Mail:",
 };
 
-const GREEN = "#2e6b30";
+const LINK_BLUE = "#0563c1";
 export const STYLE = {
-  wrapper: "font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.4;color:#333;",
-  name: `font-weight:bold;font-size:14px;color:${GREEN};`,
-  jobTitle: "color:#555;",
-  club: `font-weight:bold;color:${GREEN};margin-top:4px;`,
-  contact: "font-size:12px;color:#333;margin-top:4px;",
-  link: `color:${GREEN};text-decoration:none;`,
-  rule: `border:0;border-top:1px solid ${GREEN};margin:8px 0 0 0;width:320px;height:0;`,
+  wrapper: "font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;color:#000;",
+  block: "margin:0 0 14px 0;",
+  logo: "display:block;border:0;width:320px;max-width:100%;height:auto;",
+  funding: "font-size:8px;line-height:1.2;color:#555;margin:2px 0 0 0;width:170px;",
+  slogan: "font-size:16px;margin:0;",
+  bold: "font-weight:bold;",
+  link: `color:${LINK_BLUE};text-decoration:underline;`,
+  rule: "border:0;border-top:1px solid #2e6b30;margin:4px 0 0 0;width:320px;height:0;",
 };
+const LOGO_WIDTH = 320;
+const LOGO_HEIGHT = 106; // 800×266 Pixel → 320×106
 
 /** Escaped Text für die Verwendung in HTML-Inhalt und Attributen. */
 export function escapeHtml(value) {
@@ -43,6 +53,8 @@ function telHref(phone) {
   return digits ? `tel:${digits}` : "";
 }
 
+const lines = (arr) => arr.map(escapeHtml).join("<br>");
+
 /**
  * Baut die Signatur als HTML.
  * @param {object} person  { displayName, jobTitle, phone, mobilePhone, mail } – leere Felder entfallen
@@ -57,35 +69,45 @@ export function buildSignatureHtml(person = {}, options = {}) {
   const mobile = clean(person.mobilePhone);
   const mail = clean(person.mail);
 
-  const lines = [];
-  if (name) lines.push(`<div style="${STYLE.name}">${escapeHtml(name)}</div>`);
-  if (jobTitle) lines.push(`<div style="${STYLE.jobTitle}">${escapeHtml(jobTitle)}</div>`);
-  lines.push(`<div style="${STYLE.club}">${escapeHtml(TEXT.club)}</div>`);
+  const parts = [];
 
-  const contact = [];
+  // Gruß und Name
+  parts.push(`<div style="${STYLE.block}">${escapeHtml(TEXT.greeting)}${name ? `<br>${escapeHtml(name)}` : ""}</div>`);
+
+  // Logo (KuHstall + Kunst und Handwerk) mit Förderhinweis
+  parts.push(
+    `<div style="${STYLE.block}">` +
+      `<a href="${escapeHtml(TEXT.logoLink)}"><img src="${escapeHtml(TEXT.logoUrl)}" alt="${escapeHtml(TEXT.logoAlt)}" ` +
+      `width="${LOGO_WIDTH}" height="${LOGO_HEIGHT}" style="${STYLE.logo}"></a>` +
+      `<div style="${STYLE.funding}">${escapeHtml(TEXT.funding)}</div>` +
+      `</div>`
+  );
+
+  // Leitspruch und Anschrift
+  parts.push(`<div style="${STYLE.block}"><div style="${STYLE.slogan}">${escapeHtml(TEXT.slogan)}</div>${lines(TEXT.address)}</div>`);
+
+  // Vereinsangaben, dann Person
+  const person_ = [lines(TEXT.legal)];
+  if (name) person_.push(`<span style="${STYLE.bold}">${escapeHtml(name)}</span>`);
+  if (jobTitle) person_.push(`<span style="${STYLE.bold}">${escapeHtml(jobTitle)}</span>`);
   const phoneLine = (label, number) => {
     const href = telHref(number);
     const shown = escapeHtml(number);
-    return `${escapeHtml(label)} ${href ? `<a href="${escapeHtml(href)}" style="${STYLE.link}">${shown}</a>` : shown}`;
+    return `${escapeHtml(label)} ${href ? `<a href="${escapeHtml(href)}" style="color:#000;text-decoration:none;">${shown}</a>` : shown}`;
   };
-  if (phone) contact.push(phoneLine(TEXT.phoneLabel, phone));
-  if (mobile && mobile !== phone) contact.push(phoneLine(TEXT.mobileLabel, mobile));
+  if (phone) person_.push(phoneLine(TEXT.phoneLabel, phone));
+  if (mobile && mobile !== phone) person_.push(phoneLine(TEXT.mobileLabel, mobile));
   if (mail) {
-    contact.push(
-      `${escapeHtml(TEXT.mailLabel)} <a href="mailto:${escapeHtml(mail)}" style="${STYLE.link}">${escapeHtml(mail)}</a>`
-    );
+    person_.push(`${escapeHtml(TEXT.mailLabel)} <a href="mailto:${escapeHtml(mail)}" style="${STYLE.link}">${escapeHtml(mail)}</a>`);
   }
-  contact.push(
-    `${escapeHtml(TEXT.webLabel)} <a href="${escapeHtml(TEXT.web)}" style="${STYLE.link}">${escapeHtml(TEXT.webDisplay)}</a>`
-  );
-  lines.push(`<div style="${STYLE.contact}">${contact.join("<br>")}</div>`);
+  parts.push(`<div style="${STYLE.block}">${person_.join("<br>")}</div>`);
 
+  // Terminliste
   const eventsHtml = typeof options.eventsHtml === "string" ? options.eventsHtml.trim() : "";
-  const hasEvents = eventsHtml !== "" && options.eventCount !== 0;
-  if (hasEvents) {
-    lines.push(`<hr style="${STYLE.rule}">`);
-    lines.push(eventsHtml);
+  if (eventsHtml !== "" && options.eventCount !== 0) {
+    parts.push(`<hr style="${STYLE.rule}">`);
+    parts.push(eventsHtml);
   }
 
-  return `<div style="${STYLE.wrapper}">${lines.join("")}</div>`;
+  return `<div style="${STYLE.wrapper}">${parts.join("")}</div>`;
 }

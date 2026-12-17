@@ -30,5 +30,7 @@ await build({ ...common, target: ["es2020"], outfile: join(out, "launchevent.js"
 await build({ ...common, target: ["es2017"], outfile: join(out, "launchevent-jsruntime.js") });
 
 for (const f of ["commands.html", "info.html"]) copyFileSync(join(src, f), join(out, f));
+mkdirSync(join(out, "assets"), { recursive: true });
+copyFileSync(join(root, "addin", "assets", "kuhstall-logo.png"), join(out, "assets", "kuhstall-logo.png"));
 execFileSync(process.execPath, [join(root, "addin", "tools", "make-icons.mjs"), join(out, "assets")], { stdio: "inherit" });
 console.log("Add-in gebaut → docs/addin/");

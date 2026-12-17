@@ -18,7 +18,9 @@ const person = {
   mail: "max.mustermann@kuhstall-grosspoesna.de",
 };
 
-const signature = buildSignatureHtml(person, { eventsHtml: events.html, eventCount: events.events?.length ?? events.count });
+const signature = buildSignatureHtml(person, { eventsHtml: events.html, eventCount: events.events?.length ?? events.count })
+  // Vorschau liegt in docs/ → Logo relativ laden (funktioniert lokal und auf GitHub Pages)
+  .replace(/https:\/\/[^"]*\/(addin\/assets\/kuhstall-logo\.png)/, "$1");
 
 const page = `<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><title>Signatur – Vorschau</title></head>
