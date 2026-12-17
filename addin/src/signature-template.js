@@ -25,6 +25,8 @@ const LINK_BLUE = "#0563c1";
 export const STYLE = {
   wrapper: "font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.35;color:#000;",
   block: "margin:0 0 14px 0;",
+  // Gruß in der Standardschrift von Outlook (Aptos 12 pt), damit er wie der Mailtext aussieht
+  greeting: "font-family:Aptos,Calibri,Arial,Helvetica,sans-serif;font-size:12pt;line-height:1.3;margin:0 0 14px 0;",
   logo: "display:block;border:0;width:320px;max-width:100%;height:auto;",
   funding: "font-size:8px;line-height:1.2;color:#555;margin:2px 0 0 0;width:170px;",
   slogan: "font-size:16px;margin:0;",
@@ -72,7 +74,7 @@ export function buildSignatureHtml(person = {}, options = {}) {
   const parts = [];
 
   // Gruß und Name
-  parts.push(`<div style="${STYLE.block}">${escapeHtml(TEXT.greeting)}${name ? `<br>${escapeHtml(name)}` : ""}</div>`);
+  parts.push(`<div style="${STYLE.greeting}">${escapeHtml(TEXT.greeting)}${name ? `<br>${escapeHtml(name)}` : ""}</div>`);
 
   // Logo (KuHstall + Kunst und Handwerk) mit Förderhinweis
   parts.push(
